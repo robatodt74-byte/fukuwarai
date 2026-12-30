@@ -1,0 +1,368 @@
+<!doctype html>
+<!-- ローカル写真版。写真を盤面として描き、6か所の切り出し・補修と福笑いの進行をこの1ファイルで扱う。 -->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<title>めがね福笑い</title>
+<style>
+/* Hallmark · pre-emit critique: P4 H4 E4 S5 R4 V4 */
+:root{color-scheme:light;--paper:#fbf3dc;--sheet:#fff8e7;--ink:#352521;--soft:#695448;--line:#a48667;--red:#9f3325;--rust:#79291f;--grain:#82593816;--tint:#efdbc0;--veil:#3620199c;--shadow:#53311e28;--display:"Yu Mincho","Hiragino Mincho ProN","Noto Serif CJK JP",serif;--body:system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);font-family:var(--body);background:repeating-linear-gradient(169deg,transparent 0 13px,var(--grain) 14px,transparent 15px 23px),radial-gradient(ellipse at 52% 28%,var(--sheet),var(--tint));min-height:100svh}button,input{font:inherit}button{cursor:pointer;min-height:44px;color:var(--ink);background:var(--sheet);border:1px solid var(--line);border-radius:3px;padding:.55rem .8rem}button:hover:not(:disabled){border-color:var(--red);color:var(--rust)}button:disabled{opacity:.48;cursor:default}:focus-visible{outline:3px solid var(--red);outline-offset:4px}p,h1,h2{margin:0}[hidden]{display:none!important}
+main{max-width:970px;margin:auto;padding:clamp(16px,4vw,55px) 20px;display:grid;grid-template-columns:minmax(320px,1.4fr) minmax(250px,1fr);grid-template-areas:'board head' 'board controls';column-gap:clamp(28px,6vw,72px);align-items:start}.heading{grid-area:head;align-self:end;padding:0 0 24px}.heading h1{font:900 clamp(32px,5.1vw,61px)/1.14 var(--display);letter-spacing:.04em}.heading h1 span{display:block}.mast{display:flex;align-items:center;gap:14px;margin-bottom:13px}.stamp{color:var(--red);border:3px double currentColor;border-radius:5px;display:inline-grid;place-content:center;font:900 19px/1.03 var(--display);width:51px;height:51px;transform:rotate(-8deg)}.local{color:var(--soft);font-size:.75rem;letter-spacing:.13em}.heading p,.controls p{font-size:.9rem;line-height:1.55;color:var(--soft)}.heading p{margin-top:12px}
+.board{grid-area:board;position:relative;margin:0;isolation:isolate;background:var(--sheet);padding:11px;border:1px solid var(--line);box-shadow:3px 6px 0 var(--shadow);border-radius:2px}.board::before{content:"";position:absolute;inset:11px;z-index:-1;pointer-events:none;border:1px solid var(--line);background:repeating-linear-gradient(37deg,transparent 0 8px,var(--grain) 9px,transparent 10px 13px),radial-gradient(ellipse,var(--sheet) 34%,var(--paper))}.board canvas{width:100%;height:auto;display:block;touch-action:none;cursor:crosshair}.board canvas[data-state="ready"]{cursor:default}.board canvas[data-state="reveal"]{cursor:default}.board-number{position:absolute;top:21px;left:23px;font:700 clamp(10px,1.3vw,14px)/1.2 var(--display);letter-spacing:.14em;color:var(--rust);pointer-events:none}.board-number::before{content:"";display:block;border-top:2px solid currentColor;width:20px;margin-bottom:5px}
+.controls{grid-area:controls;border-top:1px solid var(--line);padding-top:15px}.cue{display:flex;gap:14px;align-items:center;min-height:60px}.preview{background:var(--sheet);border:1px solid var(--line);border-radius:50%;width:61px;height:61px;flex:none}.count{font-size:.72rem;font-weight:700;color:var(--rust);letter-spacing:.13em}.cue h2{font:800 clamp(23px,4vw,32px)/1.2 var(--display);margin-top:3px}.steps{margin:12px 0 10px;display:grid;grid-template-columns:repeat(6,1fr);gap:5px}.steps span{height:4px;background:var(--tint);border-radius:2px}.steps .placed{background:var(--red)}.steps .next{background:var(--line)}.primary{width:100%;background:var(--red);color:var(--sheet);border-color:var(--red);font-weight:800;letter-spacing:.07em;margin:12px 0 8px;min-height:47px}.primary:hover:not(:disabled){background:var(--rust);color:var(--sheet)}.actions{display:flex;gap:7px;flex-wrap:wrap}.privacy{margin-top:9px;font-size:.75rem!important}.error{color:var(--rust)!important;font-weight:700;margin-top:7px}
+#photoDialog{width:min(94vw,480px);max-height:95vh;padding:14px;border:1px solid var(--line);background:var(--sheet);color:var(--ink);border-radius:2px}#photoDialog::backdrop{background:var(--veil)}#photoDialog h2{font:800 25px/1.2 var(--display);margin-bottom:6px}#pickPrompt{font-size:.88rem;min-height:2.7em;color:var(--soft)}#photoPreview{display:block;width:auto;height:auto;max-width:100%;max-height:min(55vh,475px);margin:8px auto;border-radius:2px;outline-offset:3px;cursor:crosshair;touch-action:none}#photoDialog .actions{justify-content:center}#usePhoto{background:var(--red);color:var(--sheet);border-color:var(--red)}
+.board[data-photo]::before{display:none}.board[data-photo] canvas{width:auto;max-width:100%;max-height:72svh;margin-inline:auto}.board[data-photo] .board-number{padding:4px 6px;background:var(--sheet)}#pickPrompt{min-height:0}#photoPreview{max-height:min(51svh,510px)}#cutControls{display:flex;gap:7px;flex-wrap:wrap;align-items:end;margin:8px 0}#cutControls label{display:grid;gap:3px;font-size:.79rem}#cutControls input{width:4.5em}#cutControls input,#cutControls select{min-height:34px;color:var(--ink);background:var(--sheet);border:1px solid var(--line);font:inherit}#cutHelp,.cut-preview{font-size:.78rem;color:var(--soft)}.cut-preview{display:inline-flex;align-items:center;min-height:38px;gap:5px}
+@media(max-width:680px){main{max-width:470px;padding:14px 12px 20px;grid-template-columns:minmax(0,1fr);grid-template-areas:'head' 'board' 'controls';gap:12px}.heading{padding:0}.heading h1{font-size:clamp(28px,8vw,39px)}.heading h1 span{display:inline}.mast{gap:9px;margin-bottom:4px;float:right;margin-left:8px}.stamp{width:36px;height:36px;font-size:14px}.local{display:none}.heading p{margin-top:3px;font-size:.8rem}.board{padding:7px}.board::before{inset:7px}.board-number{top:15px;left:15px}.controls{padding-top:8px;border-top:0}.cue{min-height:44px}.preview{width:46px;height:46px}.steps{margin:8px 0}.primary{margin-top:8px}}
+/* 盤面から縦にスクロールでき、おひろめ後だけ盤面内の指なぞりを優先する。 */
+main{padding-inline:max(20px,env(safe-area-inset-left)) max(20px,env(safe-area-inset-right));padding-bottom:max(20px,env(safe-area-inset-bottom));padding-top:max(clamp(16px,4vw,55px),env(safe-area-inset-top))}
+.board canvas{touch-action:pan-y pinch-zoom}.board canvas[data-state="reveal"]{touch-action:pinch-zoom}
+button{min-width:44px;touch-action:manipulation}
+html:has(#photoDialog[open]){overflow:hidden}
+#photoDialog{width:min(calc(100% - max(10px,env(safe-area-inset-left)) - max(10px,env(safe-area-inset-right))),480px);max-height:min(94svh,calc(100svh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 16px));overscroll-behavior:contain}
+#photoPreview{touch-action:pan-y pinch-zoom}
+#cutControls input,#cutControls select{min-height:44px;font-size:16px;border-radius:3px;padding:4px}
+#cutControls select{max-width:100%}.cut-preview{min-height:44px}.cut-preview input{width:23px;height:23px;margin:0 5px 0 0}
+@media(max-width:680px){
+  main{padding:max(14px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+  .board canvas{width:auto;max-width:100%;margin-inline:auto}.board canvas,.board[data-photo] canvas{max-height:62svh}
+}
+@media(orientation:landscape) and (max-height:540px) and (min-width:480px){
+  main{max-width:910px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:'board head' 'board controls';grid-template-rows:auto 1fr;gap:8px 16px;padding-block:max(10px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-bottom))}
+  .heading{padding:0}.heading h1{font-size:clamp(25px,5vw,39px)}.heading h1 span{display:inline}.mast{float:right;margin:0 0 4px 8px}.stamp{width:36px;height:36px;font-size:14px}.local{display:none}.heading p{margin-top:4px}
+  .board canvas,.board[data-photo] canvas{width:auto;max-width:100%;max-height:calc(100svh - 48px);margin-inline:auto}
+  #photoDialog{width:min(calc(100% - max(10px,env(safe-area-inset-left)) - max(10px,env(safe-area-inset-right))),720px)}
+  .calibration{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);align-items:start;gap:12px}
+  #photoPreview{max-height:calc(100svh - 110px)}
+}
+</style>
+</head>
+<body>
+<main>
+<header class="heading"><div class="mast"><span class="stamp" aria-label="迎春">迎<br>春</span><small class="local">お正月あそび</small></div><h1><span>めがね</span>福笑い</h1><p>置いた顔は、おひろめまで内緒。</p></header>
+<figure class="board"><canvas id="board" width="880" height="900" tabindex="0" role="region" aria-label="福笑いの盤面" aria-describedby="instruction"></canvas><span class="board-number" id="mode">絵の顔</span></figure>
+<section class="controls" aria-label="福笑いの操作">
+<div class="cue"><canvas class="preview" id="piece" width="144" height="144" aria-hidden="true"></canvas><div role="status" aria-atomic="true"><div class="count" id="count"></div><h2 id="prompt"></h2></div></div>
+<div class="steps" id="steps" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+<p id="instruction"></p><button id="reveal" class="primary" disabled>おひろめ</button>
+<div class="actions"><button id="reset" disabled>やり直す</button><button id="choose">写真を選ぶ</button><button id="illustration" hidden>絵の顔に戻す</button></div>
+<input id="file" type="file" accept="image/*" hidden><p class="privacy">写真はこのブラウザ内でだけ使います。保存・送信はしません。</p><p id="error" class="error" role="alert" hidden></p>
+</section>
+</main>
+<dialog id="photoDialog" aria-labelledby="photoTitle">
+<h2 id="photoTitle">写真の切り出し位置を合わせる</h2>
+<p id="pickPrompt">960 × 1706 の参考構図に合わせた目安です。パーツを選び、写真をタップして中心を移すか、数値で調整します。</p>
+<div class="calibration"><canvas id="photoPreview" tabindex="0" role="region" aria-label="写真の切り出しガイド" aria-describedby="pickPrompt cutHelp"></canvas>
+<div><div id="cutControls">
+<label>パーツ（見る側）<select id="cutPart"><option>左目</option><option>右目</option><option>左眉</option><option>右眉</option><option>鼻</option><option>口</option></select></label>
+<label>中心 X<input id="cutX" type="number" min="0" step="1"></label>
+<label>中心 Y<input id="cutY" type="number" min="0" step="1"></label>
+<label>横半径<input id="cutRX" type="number" min="3" step="1"></label>
+<label>縦半径<input id="cutRY" type="number" min="3" step="1"></label>
+</div>
+<p id="cutHelp">座標は左上が原点です。赤い楕円をメガネの枠や髪に重ねないよう、必要な範囲だけ囲んでください。目は瞳が中心です。矢印キーでも中心を移動できます（Shiftで1 px）。</p>
+<label class="cut-preview"><input id="previewRepair" type="checkbox"> 補修した土台を確認</label>
+<p id="cutError" class="error" role="alert" hidden></p>
+<div class="actions"><button id="guide">参考の目安に戻す</button><button id="usePhoto">この写真で遊ぶ</button><button id="cancel">キャンセル</button></div>
+</div></div>
+</dialog>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const board = $('board'), ctx = board.getContext('2d'), chip = $('piece').getContext('2d');
+const dialog = $('photoDialog'), photoPreview = $('photoPreview'), cropCtx = photoPreview.getContext('2d',{willReadFrequently:true});
+let W = 440, H = 450;
+const names = ['左の目','右の目','左の眉','右の眉','鼻','口'];
+const reference = [[245,886,66,31],[505,879,66,31],[235,819,56,22],[504,813,56,22],[365,1012,55,76],[377,1145,78,36]];
+const cutFields = ['x','y','rx','ry'];
+const cutInputs = ['cutX','cutY','cutRX','cutRY'].map($);
+const anchors = [[163,202],[277,202],[163,157],[277,157],[220,240],[220,303]];
+const ink = '#352521', hair = '#2b2526', red = '#9f3325', paper = '#fff8e7';
+let placed = [], shown = false, pieces = null, aim = null, gaze = null, frame = 0;
+let photoSource = null, photoBase = null, marks = [], photoAnchors = null, loading = false;
+const limit = (x,min,max) => Math.min(max,Math.max(min,x)); // 数値を盤面または画像の範囲に収める。
+/** 曲線の形を塗り、必要なら線を重ねる。 */
+function shape(c,d,fill,stroke,width=2){
+  const p = new Path2D(d);
+  if(fill){c.fillStyle=fill;c.fill(p);}
+  if(stroke){c.strokeStyle=stroke;c.lineWidth=width;c.lineCap='round';c.lineJoin='round';c.stroke(p);}
+}
+/** 楕円を塗る。メガネなど枠線だけの場合にも使う。 */
+function ellipse(c,x,y,rx,ry,fill,stroke,width=2){
+  c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.closePath();
+  if(fill){c.fillStyle=fill;c.fill();}
+  if(stroke){c.strokeStyle=stroke;c.lineWidth=width;c.stroke();}
+}
+/** 紙人形の土台。顔パーツはここに描かず、丸メガネは固定する。 */
+function base(){
+  ellipse(ctx,220,205,174,175,'#f2deb720');
+  ellipse(ctx,220,207,174,175,null,'#b9946833',1);
+  shape(ctx,'M61 377Q78 372 90 381Q102 388 117 382 M318 85Q335 73 348 81Q359 88 375 79 M332 92Q350 90 359 95',null,'#a7705360',1.4);
+  shape(ctx,'M49 335q8 5 9-5q5 8 11 1q-1 9 9 8q-8 5-2 12q-8-3-11 6q-3-9-11-5q5-8-4-11z','#ba433535');
+  shape(ctx,'M339 382l5 9 10 1-8 6 3 10-10-6-8 6 2-10-8-6 10-1z','#ba433550');
+  shape(ctx,'M94 247C66 187 70 101 118 66C162 24 247 17 306 51C365 80 374 158 350 245L317 328H113Z',hair,ink,2.5);
+  shape(ctx,'M170 349C166 371 116 371 96 405L87 425Q220 455 353 425L343 405C317 371 274 371 270 348Z','#a63a2d',ink,2.6);
+  shape(ctx,'M167 362L220 409 274 362 285 379 220 432 153 380Z','#f3d6a3',ink,2);
+  shape(ctx,'M188 330L182 363 220 397 257 363 251 330Z','#eec398',ink,2);
+  ellipse(ctx,101,214,23,35,'#eec398',ink,2.4);ellipse(ctx,339,214,23,35,'#eec398',ink,2.4);
+  shape(ctx,'M111 222q-23-32-23-2 M328 221q23-31 23-2',null,'#b57662',2);
+  shape(ctx,'M106 158C106 98 151 65 219 65C288 65 334 106 334 174L330 245C323 298 272 356 222 359C166 358 117 311 109 247Z','#f8d6ad',ink,2.8);
+  shape(ctx,'M101 186C82 142 101 87 134 66C184 24 270 35 308 63C335 83 351 126 338 194C319 141 313 120 278 96C255 107 250 119 218 127C230 114 237 100 239 94C211 123 177 139 139 144L120 194 115 157Z',hair,ink,2.5);
+  shape(ctx,'M114 112Q154 55 224 57 M136 115Q175 70 208 71 M273 66Q308 78 323 103',null,'#624445',2.3);
+  ellipse(ctx,143,257,14,7,'#e994855c');ellipse(ctx,297,257,14,7,'#e994855c');
+  shape(ctx,'M92 188L118 197 M207 205Q220 187 233 205 M322 197L348 188',null,ink,4.8);
+  for(const x of [163,277]) ellipse(ctx,x,202,44,43,null,ink,5.5);
+}
+/** 目の中心から入力点へ向かう瞳。白目・まぶた・フレームは動かさない。 */
+function eye(c,dx,dy){
+  const aperture = new Path2D('M-20 0Q0 -20 20 0Q0 17 -20 0Z');
+  c.fillStyle=paper;c.fill(aperture);
+  c.save();c.clip(aperture);
+  const len=Math.hypot(dx,dy)||1, x=dx/len*Math.min(len/10,9), y=dy/len*Math.min(len/10,4.6);
+  ellipse(c,x,y,7.4,8.2,'#88543b');
+  ellipse(c,x,y,4.4,5.2,'#201818');ellipse(c,x-2,y-2.6,1.6,1.6,'#fff8e7');
+  c.restore();
+  shape(c,'M-20 0Q0 -20 20 0',null,ink,2.5);
+}
+/** 駒は自分の原点で描き、視線だけ盤面の入力点を参照する。 */
+function drawPart(c,i,pt,look){
+  c.save();c.translate(pt.x,pt.y);
+  if(pieces){
+    const p=pieces[i], {sprite, still, pupil}=p;
+    if(pupil&&look){
+      const dx=look.x-pt.x, dy=look.y-pt.y, len=Math.hypot(dx,dy)||1;
+      const strength=Math.min(len/Math.max(1,p.rx*2),1);
+      c.drawImage(sprite,-sprite.width/2,-sprite.height/2);
+      c.drawImage(pupil,-pupil.width/2+dx/len*strength*p.rx*.14,-pupil.height/2+dy/len*strength*p.ry*.12);
+    }else c.drawImage(still,-still.width/2,-still.height/2);
+  }else if(i<2) eye(c,look?look.x-pt.x:0,look?look.y-pt.y:0);
+  else{
+    if(i===3)c.scale(-1,1);
+    if(i<4)shape(c,'M-26 4Q-7-13 23-4Q28-1 23 2Q-2-4-22 7Q-27 8-26 4Z',hair);
+    else if(i===4)shape(c,'M-3-22Q-4-9-17 4Q-20 13-5 14L3 16Q19 17 19 7Q18 2 10 3', '#e59b7c','#a65947',2.4);
+    else{shape(c,'M-29-3Q0 8 29-3Q13 22 0 22Q-18 22-29-3Z','#a33c32',ink,2);shape(c,'M-21 0Q0 9 21 0Q13 10 0 11Q-14 10-21 0',paper);}
+  }
+  c.restore();
+}
+/** 十字は置く位置だけ示し、確定したパーツの位置は示さない。 */
+function cross(c,x,y,r,color){
+  const m=r/2;c.beginPath();c.moveTo(x-r,y);c.lineTo(x-m,y);c.moveTo(x+m,y);c.lineTo(x+r,y);
+  c.moveTo(x,y-r);c.lineTo(x,y-m);c.moveTo(x,y+m);c.lineTo(x,y+r);
+  c.lineWidth=2;c.strokeStyle=paper;c.stroke();c.lineWidth=1.3;c.strokeStyle=color;c.stroke();
+  ellipse(c,x,y,m,m,null,color,1.2);
+}
+/** 盤面を一枚描画。視線追従の駒以外は全フレームで同じ位置。 */
+function render(){
+  frame=0;ctx.save();ctx.setTransform(board.width/W,0,0,board.height/H,0,0);ctx.clearRect(0,0,W,H);
+  if(photoBase)ctx.drawImage(photoBase,0,0);else base();
+  if(shown){
+    // 瞳の上に他のパーツが重なり続けないよう、目を最後に描く。
+    for(const i of [2,3,4,5,0,1])drawPart(ctx,i,placed[i],gaze);
+  }else if(aim&&placed.length<6)cross(ctx,aim.x,aim.y,13,red);
+  ctx.restore();
+}
+/** 描画はポインター入力ごとではなく、次の表示フレームにまとめる。 */
+function queueRender(){if(!frame)frame=requestAnimationFrame(render);}
+/** 進行と操作の案内を更新し、手元にいま置く駒を1枚だけ表示する。 */
+function sync(){
+  const i=placed.length;
+  board.dataset.state=shown?'reveal':i===6?'ready':'placing';
+  $('mode').textContent=pieces?'写真の顔':'絵の顔';$('illustration').hidden=!pieces;
+  $('count').textContent=shown?'おひろめ':i===6?'6枚 置きました':`置く順番　${i+1} / 6`;
+  $('prompt').textContent=shown?'できあがり！':i===6?'どんな顔かな？':names[i];
+  $('instruction').textContent=shown?'カーソルを動かすか、盤面を指でなぞると、瞳が追いかけます。指でスクロールするときは盤面の外から。':i===6?'「おひろめ」で、隠した顔が現れます。':'盤面をクリック・タップして置きます。キーボードは矢印で移動、Enterで決定。';
+  $('reveal').hidden=shown;$('reveal').disabled=i!==6;$('reset').disabled=i===0;
+  [...$('steps').children].forEach((el,n)=>el.className=n<i?'placed':n===i?'next':'');
+  chip.setTransform(1.55,0,0,1.55,72,72);chip.clearRect(-47,-47,94,94);
+  if(i<6){
+    chip.save();
+    if(pieces){const p=pieces[i].still, s=76/Math.max(p.width,p.height);chip.scale(s,s);}
+    drawPart(chip,i,{x:0,y:0},null);chip.restore();
+  }
+  else shape(chip,'M-20-3Q0 11 20-3Q10 19 0 19Q-10 19-20-3Z',red);
+  queueRender();
+}
+/** 駒と視線の状態だけを消し、選択した顔モードを保つ。 */
+function reset(){placed=[];shown=false;aim=null;gaze=null;sync();}
+/** 画面座標を指定したキャンバスの論理座標に変換する。 */
+function point(el,e,w,h){const r=el.getBoundingClientRect();return {x:(e.clientX-r.left)*w/r.width,y:(e.clientY-r.top)*h/r.height};}
+/** キーボードで十字を動かす。Shiftは1単位、通常は指定の間隔。 */
+function nudge(e,at,w,h,step){
+  const d=e.shiftKey?1:step;
+  const dir={ArrowLeft:[-d,0],ArrowRight:[d,0],ArrowUp:[0,-d],ArrowDown:[0,d]}[e.key];
+  if(!dir)return null;
+  e.preventDefault();return {x:limit(at.x+dir[0],0,w),y:limit(at.y+dir[1],0,h)};
+}
+/** 駒を1つ置く。クリックでは位置を表示せず次の駒へ進む。 */
+function place(at){if(placed.length<6){placed.push(at);aim=null;sync();}}
+board.addEventListener('click',e=>{if(e.detail>0)place(point(board,e,W,H));});
+board.addEventListener('pointerleave',()=>{aim=null;queueRender();});
+board.addEventListener('pointerdown',e=>{if(shown&&e.isPrimary){gaze=point(board,e,W,H);queueRender();}});
+window.addEventListener('pointermove',e=>{
+  if(!e.isPrimary)return;
+  if(shown&&!dialog.open&&(e.pointerType==='mouse'||e.target===board)){gaze=point(board,e,W,H);queueRender();}
+  else if(!dialog.open&&e.target===board&&e.pointerType==='mouse'){aim=point(board,e,W,H);queueRender();}
+});
+board.addEventListener('keydown',e=>{
+  if(shown){gaze=nudge(e,gaze||{x:W/2,y:H/2},W,H,14)||gaze;queueRender();return;}
+  if(placed.length>=6)return;
+  const [x,y]=(photoAnchors||anchors)[placed.length];
+  if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!e.repeat)place(aim||{x,y});}
+  else{aim=nudge(e,aim||{x,y},W,H,9)||aim;queueRender();}
+});
+$('reveal').addEventListener('click',()=>{if(placed.length===6){gaze=null;shown=true;sync();board.focus();}});
+$('reset').addEventListener('click',()=>{reset();board.focus();});
+$('illustration').addEventListener('click',()=>{
+  pieces=photoBase=photoAnchors=null;W=440;H=450;board.width=W*2;board.height=H*2;
+  board.parentElement.removeAttribute('data-photo');reset();board.focus();
+});
+/** 写真と切り出す範囲を重ね、選択中の範囲を赤で示す。 */
+function preview(){
+  const {width:w,height:h}=photoSource;
+  const invalid=marks.findIndex(m=>!Object.values(m).every(Number.isInteger)||m.rx<3||m.ry<3||m.x-m.rx<0||m.y-m.ry<0||m.x+m.rx>w||m.y+m.ry>h);
+  $('usePhoto').disabled=invalid>=0;
+  $('cutError').hidden=invalid<0;
+  $('cutError').textContent=invalid<0?'':`${names[invalid]}の範囲を写真の内側に収め、半径を3 px以上にしてください。`;
+  cropCtx.clearRect(0,0,w,h);cropCtx.drawImage(photoSource,0,0);
+  if(invalid<0&&$('previewRepair').checked){repairBase(cropCtx);return;}
+  const r=w/photoPreview.getBoundingClientRect().width;
+  marks.forEach(({x,y,rx,ry},i)=>{
+    if(Number.isFinite(x)&&Number.isFinite(y)&&rx>0&&ry>0)ellipse(cropCtx,x,y,rx,ry,null,i===$('cutPart').selectedIndex?'#d13d28':paper,1.6*r);
+  });
+  const {x,y}=marks[$('cutPart').selectedIndex];
+  if(Number.isFinite(x)&&Number.isFinite(y))cross(cropCtx,x,y,8*r,red);
+}
+/** 変更中でない入力欄を選択中のパーツに合わせる。 */
+function syncCut(){
+  const m=marks[$('cutPart').selectedIndex];
+  cutInputs.forEach((el,i)=>el.value=m[cutFields[i]]);preview();
+}
+/** 参考構図を縮尺換算する。中心も半径も、この後で個別に変更できる。 */
+function applyGuide(){
+  const sx=photoSource.width/960, sy=photoSource.height/1706;
+  marks=reference.map(([x,y,rx,ry])=>({x:Math.round(x*sx),y:Math.round(y*sy),rx:Math.max(3,Math.round(rx*sx)),ry:Math.max(3,Math.round(ry*sy))}));
+  syncCut();
+}
+/** 加工用キャンバスをメモリにだけ作る。 */
+function surface(w,h,readback=false){
+  const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
+  return canvas.getContext('2d',{willReadFrequently:readback});
+}
+/** 楕円の外はそのまま、内側を周囲の画素で補修する。 */
+function repair(src,dst,{x,y,rx,ry},horizontal=false){
+  const left=x-rx,top=y-ry,w=rx*2,h=ry*2;
+  const region=dst.getImageData(left,top,w,h), data=region.data;
+  // ponytail: 複雑な陰影やフレームを復元する処理ではない。枠を避けて範囲を調整する。
+  const {width:sw,height:sh}=src.canvas;
+  const pad=src.getImageData(Math.max(0,left-2),Math.max(0,top-2),Math.min(sw,x+rx+2)-Math.max(0,left-2),Math.min(sh,y+ry+2)-Math.max(0,top-2));
+  const ox=Math.max(0,left-2),oy=Math.max(0,top-2);
+  for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+    const dx=(i+.5-rx)/rx,dy=(j+.5-ry)/ry,t=dx*dx+dy*dy;
+    if(t>=1)continue;
+    const reach=Math.sqrt(1-(horizontal?dy*dy:dx*dx));
+    const k=horizontal?rx:ry,a=horizontal?dx:dy;
+    const u=(1+a/reach)*.5, mix=limit((1-Math.sqrt(t))/.23,0,1);
+    const lo=Math.floor(-k*reach)-1,hi=Math.ceil(k*reach);
+    const i0=horizontal?x+lo:left+i, j0=horizontal?top+j:y+lo;
+    const i1=horizontal?x+hi:left+i, j1=horizontal?top+j:y+hi;
+    const a0=4*(limit(j0-oy,0,pad.height-1)*pad.width+limit(i0-ox,0,pad.width-1));
+    const a1=4*(limit(j1-oy,0,pad.height-1)*pad.width+limit(i1-ox,0,pad.width-1));
+    const index=4*(j*w+i);
+    for(let ch=0;ch<4;ch++)data[index+ch]+=(pad.data[a0+ch]*(1-u)+pad.data[a1+ch]*u-data[index+ch])*mix;
+  }
+  dst.putImageData(region,left,top);
+}
+/** 目・眉の周りは左右、鼻と口は上下から画素を採り、補修を重ねる。 */
+function repairBase(dst){
+  const src=photoSource.getContext('2d');
+  marks.forEach((m,i)=>repair(src,dst,m,i<4));
+}
+/** 楕円の境界をぼかし、写真から透過の駒を切り出す。 */
+function slice(source,{x,y,rx,ry}){
+  const c=surface(rx*2,ry*2);
+  c.drawImage(source,rx-x,ry-y);
+  c.globalCompositeOperation='destination-in';c.setTransform(rx,0,0,ry,rx,ry);
+  const edge=c.createRadialGradient(0,0,.78,0,0,1);
+  edge.addColorStop(0,'#fff');edge.addColorStop(1,'#fff0');
+  c.fillStyle=edge;c.fillRect(-1,-1,2,2);
+  return c.canvas;
+}
+/** 写真の目をそのまま使い、視線の移動用に瞳だけ別に切り出す。 */
+function makePart(src,m,i){
+  const still=slice(src.canvas,m);
+  if(i>=2)return {still};
+  const {x,y,rx,ry}=m, iris={x:m.rx,y:m.ry,rx:Math.max(2,Math.round(rx*.22)),ry:Math.max(2,Math.round(ry*.47))};
+  const eyeRegion=surface(rx*2,ry*2,true);
+  eyeRegion.drawImage(src.canvas,rx-x,ry-y);
+  const pupil=slice(eyeRegion.canvas,iris);
+  repair(eyeRegion,eyeRegion,iris,true);
+  return {still,pupil,rx,ry,sprite:slice(eyeRegion.canvas,{x:rx,y:ry,rx,ry})};
+}
+/** 設定中の原本とガイドを解放し、採用時は補修済み土台と駒だけ残す。 */
+function discard(){
+  if(photoSource){photoSource.width=1;photoSource.height=1;}
+  photoSource=null;marks=[];photoPreview.width=1;photoPreview.height=1;
+}
+/** ローカルファイルを縮小してメモリに読み込み、切り出し画面を開く。 */
+async function openPhoto(file){
+  if(!file||loading)return;
+  const error=$('error');error.hidden=true;loading=true;$('choose').disabled=true;
+  let url;
+  try{
+    if(file.size>25*1024*1024||!(/^image\/(jpeg|png|webp|avif|gif|bmp|heic|heif)$/i.test(file.type)||(!file.type&&/\.(jpe?g|png|webp|avif|gif|bmp|hei[cf])$/i.test(file.name))))throw Error();
+    url=URL.createObjectURL(file);const img=new Image();img.src=url;await img.decode();
+    const scale=Math.min(1,2400/Math.max(img.naturalWidth,img.naturalHeight));
+    const w=Math.round(img.naturalWidth*scale),h=Math.round(img.naturalHeight*scale);
+    if(Math.min(w,h)<32)throw Error();
+    const source=surface(w,h,true);
+    photoSource=source.canvas;source.drawImage(img,0,0,w,h);
+    photoPreview.width=w;photoPreview.height=h;
+    $('cutPart').selectedIndex=0;$('previewRepair').checked=false;
+    dialog.returnValue='';dialog.showModal();dialog.scrollTop=0;applyGuide();photoPreview.focus({preventScroll:true});
+  }catch{
+    if(dialog.open)dialog.close();
+    discard();error.textContent='写真を開けませんでした。25 MB以下で、縦横32 px以上のJPEG・PNGなどを選んでください。';error.hidden=false;
+  }finally{if(url)URL.revokeObjectURL(url);loading=false;$('choose').disabled=false;}
+}
+/** 写真の表示座標から選択パーツの中心を動かす。 */
+function moveCut(at){
+  Object.assign(marks[$('cutPart').selectedIndex],{x:Math.round(at.x),y:Math.round(at.y)});syncCut();
+}
+$('choose').addEventListener('click',()=>$('file').click());
+$('file').addEventListener('change',e=>{const image=e.target.files[0];e.target.value='';openPhoto(image);});
+$('cutPart').addEventListener('change',syncCut);
+cutInputs.forEach((el,i)=>el.addEventListener('input',()=>{
+  marks[$('cutPart').selectedIndex][cutFields[i]]=el.valueAsNumber;
+  preview();
+}));
+// 回転でプレビューが縮んでも、切り出しガイドの線は同じ太さに保つ。
+new ResizeObserver(()=>{if(dialog.open&&photoSource&&!$('previewRepair').checked)preview();}).observe(photoPreview);
+$('guide').addEventListener('click',applyGuide);
+$('previewRepair').addEventListener('change',preview);
+photoPreview.addEventListener('click',e=>{if(e.detail>0)moveCut(point(photoPreview,e,photoPreview.width,photoPreview.height));});
+photoPreview.addEventListener('keydown',e=>{
+  const at=nudge(e,marks[$('cutPart').selectedIndex],photoPreview.width,photoPreview.height,5);
+  if(at)moveCut(at);
+});
+$('cancel').addEventListener('click',()=>dialog.close());
+dialog.addEventListener('close',()=>{
+  discard();
+  if(dialog.returnValue!=='play')$('choose').focus({preventScroll:true});
+});
+$('usePhoto').addEventListener('click',()=>{
+  if(!photoSource||$('usePhoto').disabled)return;
+  const {width:w,height:h}=photoSource,src=photoSource.getContext('2d'),ground=surface(w,h,true);
+  ground.drawImage(photoSource,0,0);
+  const parts=marks.map((m,i)=>makePart(src,m,i));
+  repairBase(ground);
+  photoBase=ground.canvas;pieces=parts;photoAnchors=marks.map(({x,y})=>[x,y]);
+  W=board.width=w;H=board.height=h;board.parentElement.dataset.photo='';
+  dialog.close('play');reset();board.focus();
+});
+sync();
+</script>
+</body>
+</html>
